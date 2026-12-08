@@ -1,4 +1,4 @@
-const CACHE = 'konverter-v1';
+const CACHE = 'konverter-v2';
 const ASSETS = [
   './',
   './index.html',

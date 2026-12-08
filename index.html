@@ -42,6 +42,8 @@
   .swap { flex:0 0 46px; height:46px; border:0; border-radius:50%; cursor:pointer; font-size:19px; color:#fff;
     background:linear-gradient(135deg,#FF2D78,#A24DFF); box-shadow:0 0 20px rgba(255,45,120,.45); transition:.15s; }
   .swap:active { transform:rotate(180deg) scale(.95); }
+  .hint { font-size:12px; line-height:1.5; color:#B9A6E8; opacity:.85; text-align:center; min-height:18px; }
+  .hint b { color:#D8CFF2; }
   .out { text-align:center; padding:16px 10px 12px; border-top:1px solid rgba(255,255,255,.08); }
   .out .big { font-size:34px; font-weight:800; letter-spacing:.5px; word-break:break-word;
     background:linear-gradient(90deg,#5EEAD4,#C77DFF,#FF5CC4);
@@ -83,6 +85,7 @@
       <button class="swap" id="cSwap" title="Поменять">⇄</button>
       <div class="fld"><label>В</label><select id="cTo"></select></div>
     </div>
+    <div class="hint" id="cHint"></div>
     <div class="out">
       <div class="big" id="cOut">—</div>
       <div class="rate" id="cRate"></div>

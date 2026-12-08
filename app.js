@@ -15,8 +15,20 @@
     rates: null,
     ratesDate: null,
     ratesSource: 'none',
+    cryptoSource: 'none',
+    cryptoDate: null,
     cat: 'length'
   };
+
+  var lastCrypto = null;
+
+  function extractCrypto(r) {
+    var prices = {};
+    C.CRYPTO.forEach(function (c) {
+      if (r.valutes[c.code]) prices[c.code] = { nominal: r.valutes[c.code].nominal, value: r.valutes[c.code].value, name: r.valutes[c.code].name };
+    });
+    return prices;
+  }
 
   function loadRates() {
     try {
@@ -27,6 +39,11 @@
           state.rates = r;
           state.ratesDate = r.date;
           state.ratesSource = 'cache';
+          if (r.valutes.BTC) {
+            state.cryptoSource = 'cache';
+            state.cryptoDate = r.cryptoDate || r.date;
+            lastCrypto = { date: state.cryptoDate, prices: extractCrypto(r) };
+          }
           return;
         }
       }
@@ -37,7 +54,15 @@
   }
 
   function saveRates(r) {
-    try { localStorage.setItem(LS_RATES, JSON.stringify(r)); } catch (e) {}
+    try {
+      var copy = JSON.parse(JSON.stringify(r));
+      if (!lastCrypto) {
+        C.CRYPTO.forEach(function (c) { delete copy.valutes[c.code]; });
+      } else {
+        copy.cryptoDate = lastCrypto.date;
+      }
+      localStorage.setItem(LS_RATES, JSON.stringify(copy));
+    } catch (e) {}
   }
 
   function normalizeCbr(j) {
@@ -55,6 +80,47 @@
       }
     }
     return out.valutes.USD ? out : null;
+  }
+
+  function normalizeCoinGecko(j) {
+    if (!j || !j.bitcoin) return null;
+    var out = { date: null, prices: {} };
+    out.date = new Date().toLocaleDateString('ru-RU');
+    C.CRYPTO.forEach(function (c) {
+      var p = j[c.id] && j[c.id].rub;
+      if (p > 0) out.prices[c.code] = { nominal: 1, value: p, name: c.name };
+    });
+    return out.prices.BTC ? out : null;
+  }
+
+  function applyCrypto(n) {
+    C.CRYPTO.forEach(function (c) {
+      if (n.prices[c.code]) {
+        state.rates.valutes[c.code] = n.prices[c.code];
+      }
+    });
+    state.cryptoSource = 'coingecko';
+    state.cryptoDate = n.date;
+    lastCrypto = { date: n.date, prices: n.prices };
+  }
+
+  function fetchCrypto() {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
+    var ids = C.CRYPTO.map(function (c) { return c.id; }).join(',');
+    fetch('https://api.coingecko.com/api/v3/simple/price?ids=' + ids + '&vs_currencies=rub', ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) {
+        var n = normalizeCoinGecko(j);
+        if (!n) throw new Error('bad payload');
+        if (!state.rates || !state.rates.valutes) throw new Error('no rates');
+        applyCrypto(n);
+        saveRates(state.rates);
+        buildCurrencySelects();
+        renderCurrency();
+      })
+      .catch(function () {})
+      .then(function () { if (timer) clearTimeout(timer); });
   }
 
   var fetching = false;
@@ -79,9 +145,18 @@
         state.rates = n;
         state.ratesDate = n.date;
         state.ratesSource = 'cbr';
+        if (lastCrypto) {
+          C.CRYPTO.forEach(function (c) {
+            if (lastCrypto.prices[c.code]) {
+              n.valutes[c.code] = lastCrypto.prices[c.code];
+            }
+          });
+          n.cryptoDate = lastCrypto.date;
+        }
         saveRates(n);
         buildCurrencySelects();
         renderCurrency();
+        fetchCrypto();
         done();
       })
       .catch(function () {
@@ -95,6 +170,25 @@
   }
 
   var curCodes = [];
+  function ensureDemoCrypto() {
+    var added = false;
+    C.CRYPTO.forEach(function (c) {
+      if (!state.rates.valutes[c.code]) {
+        state.rates.valutes[c.code] = { nominal: 1, value: c.demo, name: c.name };
+        added = true;
+      }
+    });
+    if (added && !state.cryptoSource || state.cryptoSource === 'none') state.cryptoSource = 'demo';
+  }
+
+  function applyRegionCurrency() {
+    var lang = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    var m = /[-_]([a-zA-Z]{2})\b/.exec(lang);
+    var reg = m ? m[1].toLowerCase() : (lang ? lang.slice(0, 2).toLowerCase() : null);
+    var cur = C.regionCurrency(reg);
+    return cur && state.rates.valutes[cur] ? cur : null;
+  }
+
   function buildCurrencySelects() {
     var sel = $('cFrom'), sel2 = $('cTo');
     var have = state.rates && state.rates.valutes ? Object.keys(state.rates.valutes) : [];
@@ -104,7 +198,7 @@
     var last = null;
     try { last = JSON.parse(localStorage.getItem(LS_LAST) || 'null'); } catch (e) {}
     var from = last && curCodes.indexOf(last.from) >= 0 ? last.from : (curCodes.indexOf('USD') >= 0 ? 'USD' : curCodes[0]);
-    var to = last && curCodes.indexOf(last.to) >= 0 ? last.to : (curCodes.indexOf('RUB') >= 0 ? 'RUB' : curCodes[curCodes.length - 1]);
+    var to = last && curCodes.indexOf(last.to) >= 0 ? last.to : (applyRegionCurrency() || (curCodes.indexOf('RUB') >= 0 ? 'RUB' : curCodes[curCodes.length - 1]));
     fillSelect(sel, curCodes);
     fillSelect(sel2, curCodes);
     sel.value = from;
@@ -123,9 +217,13 @@
   function buildChips() {
     var box = $('cChips');
     var pop = C.POPULAR.filter(function (c) { return curCodes.indexOf(c) >= 0; });
+    var crypto = C.CRYPTO.map(function (c) { return c.code; }).filter(function (c) { return curCodes.indexOf(c) >= 0; });
+    var list = pop.concat(crypto);
     var html = '';
-    for (var i = 0; i < pop.length; i++) {
-      html += '<button class="chip" data-cur="' + pop[i] + '">' + pop[i] + '</button>';
+    for (var i = 0; i < list.length; i++) {
+      var info = C.curInfo(list[i]);
+      var sym = info ? info.flag : '';
+      html += '<button class="chip" data-cur="' + list[i] + '">' + (sym ? sym + ' ' : '') + list[i] + '</button>';
     }
     box.innerHTML = html;
     box.querySelectorAll('.chip').forEach(function (b) {
@@ -140,17 +238,39 @@
     });
   }
 
+  function renderHint(from, to) {
+    var el = $('cHint');
+    if (!el) return;
+    var fi = C.curInfo(from), ti = C.curInfo(to);
+    if (!fi && !ti) { el.textContent = ''; return; }
+    var html = '';
+    if (fi) html += fi.flag + ' <b>' + from + '</b> — ' + fi.countries;
+    if (fi && ti) html += ' · ';
+    if (ti) html += ti.flag + ' <b>' + to + '</b> — ' + ti.countries;
+    el.innerHTML = html;
+  }
+
+  function cryptoSourceLabel() {
+    if (state.cryptoSource === 'coingecko') return 'крипта: CoinGecko' + (state.cryptoDate ? ' от ' + state.cryptoDate : '');
+    if (state.cryptoSource === 'cache') return 'крипта: сохранённые курсы от ' + (state.cryptoDate || '—');
+    if (state.cryptoSource === 'demo') return 'крипта: демо-курсы';
+    return null;
+  }
+
   function renderSource() {
     var el = $('cSrc');
     var d = state.ratesDate;
+    var base;
     if (state.ratesSource === 'cbr') {
-      el.innerHTML = 'Курсы ЦБ РФ' + (d ? ' от ' + d : '') + ' · cbr-xml-daily.ru';
+      base = 'Курсы ЦБ РФ' + (d ? ' от ' + d : '') + ' · cbr-xml-daily.ru';
       $('cRef').classList.remove('warn');
     } else if (state.ratesSource === 'cache') {
-      el.innerHTML = '<span class="warn">Офлайн: курсы ЦБ от ' + (d || '—') + '</span>';
+      base = '<span class="warn">Офлайн: курсы ЦБ от ' + (d || '—') + '</span>';
     } else {
-      el.innerHTML = '<span class="warn">Демо-курсы — нажмите «Обновить»</span>';
+      base = '<span class="warn">Демо-курсы — нажмите «Обновить»</span>';
     }
+    var cr = cryptoSourceLabel();
+    el.innerHTML = cr ? base + ' · ' + cr : base;
   }
 
   function renderCurrency() {
@@ -160,6 +280,7 @@
     $('cOut').textContent = C.fmt(res) + ' ' + to;
     var ur = C.unitRate(from, to, state.rates);
     $('cRate').textContent = '1 ' + from + ' = ' + C.fmt(ur) + ' ' + to;
+    renderHint(from, to);
     try { localStorage.setItem(LS_LAST, JSON.stringify({ from: from, to: to })); } catch (e) {}
     renderSource();
   }
@@ -239,6 +360,7 @@
   }
 
   loadRates();
+  ensureDemoCrypto();
   buildCurrencySelects();
   renderCurrency();
   buildMeasureCats();
@@ -246,6 +368,7 @@
   renderMeasure();
   wire();
   fetchRates();
+  fetchCrypto();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});

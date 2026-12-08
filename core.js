@@ -58,6 +58,86 @@
 
   var POPULAR = ['USD', 'EUR', 'RUB', 'GBP', 'CNY', 'JPY', 'KZT', 'TRY', 'AED', 'GEL'];
 
+  var CRYPTO = [
+    { id: 'bitcoin', code: 'BTC', sym: '₿', name: 'Bitcoin', demo: 5800000 },
+    { id: 'ethereum', code: 'ETH', sym: 'Ξ', name: 'Ethereum', demo: 310000 },
+    { id: 'tether', code: 'USDT', sym: '₮', name: 'Tether', demo: 92 },
+    { id: 'the-open-network', code: 'TON', sym: '◈', name: 'Toncoin', demo: 210 }
+  ];
+
+  var CUR_INFO = {
+    USD: { flag: '🇺🇸', countries: 'США, Эквадор, Сальвадор и др.' },
+    EUR: { flag: '🇪🇺', countries: 'Еврозона: Германия, Франция, Италия и др.' },
+    RUB: { flag: '🇷🇺', countries: 'Россия' },
+    GBP: { flag: '🇬🇧', countries: 'Великобритания' },
+    CNY: { flag: '🇨🇳', countries: 'Китай' },
+    JPY: { flag: '🇯🇵', countries: 'Япония' },
+    KZT: { flag: '🇰🇿', countries: 'Казахстан' },
+    TRY: { flag: '🇹🇷', countries: 'Турция' },
+    AED: { flag: '🇦🇪', countries: 'ОАЭ' },
+    GEL: { flag: '🇬🇪', countries: 'Грузия' },
+    AMD: { flag: '🇦🇲', countries: 'Армения' },
+    BYN: { flag: '🇧🇾', countries: 'Беларусь' },
+    UAH: { flag: '🇺🇦', countries: 'Украина' },
+    AZN: { flag: '🇦🇿', countries: 'Азербайджан' },
+    KGS: { flag: '🇰🇬', countries: 'Киргизия' },
+    UZS: { flag: '🇺🇿', countries: 'Узбекистан' },
+    TJS: { flag: '🇹🇯', countries: 'Таджикистан' },
+    TMT: { flag: '🇹🇲', countries: 'Туркменистан' },
+    MDL: { flag: '🇲🇩', countries: 'Молдова' },
+    THB: { flag: '🇹🇭', countries: 'Таиланд' },
+    VND: { flag: '🇻🇳', countries: 'Вьетнам' },
+    INR: { flag: '🇮🇳', countries: 'Индия' },
+    BRL: { flag: '🇧🇷', countries: 'Бразилия' },
+    KRW: { flag: '🇰🇷', countries: 'Южная Корея' },
+    HKD: { flag: '🇭🇰', countries: 'Гонконг' },
+    SGD: { flag: '🇸🇬', countries: 'Сингапур' },
+    CAD: { flag: '🇨🇦', countries: 'Канада' },
+    AUD: { flag: '🇦🇺', countries: 'Австралия' },
+    NZD: { flag: '🇳🇿', countries: 'Новая Зеландия' },
+    CHF: { flag: '🇨🇭', countries: 'Швейцария' },
+    SEK: { flag: '🇸🇪', countries: 'Швеция' },
+    NOK: { flag: '🇳🇴', countries: 'Норвегия' },
+    DKK: { flag: '🇩🇰', countries: 'Дания' },
+    PLN: { flag: '🇵🇱', countries: 'Польша' },
+    CZK: { flag: '🇨🇿', countries: 'Чехия' },
+    HUF: { flag: '🇭🇺', countries: 'Венгрия' },
+    RON: { flag: '🇷🇴', countries: 'Румыния' },
+    BGN: { flag: '🇧🇬', countries: 'Болгария' },
+    RSD: { flag: '🇷🇸', countries: 'Сербия' },
+    ZAR: { flag: '🇿🇦', countries: 'ЮАР' },
+    ILS: { flag: '🇮🇱', countries: 'Израиль' },
+    EGP: { flag: '🇪🇬', countries: 'Египет' },
+    BTC: { flag: '₿', countries: 'Bitcoin · криптовалюта' },
+    ETH: { flag: 'Ξ', countries: 'Ethereum · криптовалюта' },
+    USDT: { flag: '₮', countries: 'Tether · криптовалюта' },
+    TON: { flag: '◈', countries: 'Toncoin · криптовалюта' }
+  };
+
+  var REGION_CURRENCY = {
+    ru: 'RUB', by: 'BYN', kz: 'KZT', ua: 'UAH', uz: 'UZS', kg: 'KGS', tj: 'TJS', tm: 'TMT',
+    az: 'AZN', ge: 'GEL', am: 'AMD', md: 'MDL', tr: 'TRY', ae: 'AED', th: 'THB', vn: 'VND',
+    cn: 'CNY', jp: 'JPY', kr: 'KRW', hk: 'HKD', sg: 'SGD', in: 'INR', gb: 'GBP', us: 'USD',
+    ca: 'CAD', au: 'AUD', nz: 'NZD', ch: 'CHF', se: 'SEK', no: 'NOK', dk: 'DKK', pl: 'PLN',
+    cz: 'CZK', hu: 'HUF', ro: 'RON', bg: 'BGN', rs: 'RSD', za: 'ZAR', il: 'ILS', eg: 'EGP',
+    br: 'BRL', de: 'EUR', fr: 'EUR', it: 'EUR', es: 'EUR', nl: 'EUR', pt: 'EUR', at: 'EUR',
+    ie: 'EUR', be: 'EUR', gr: 'EUR', fi: 'EUR', lv: 'EUR', lt: 'EUR', ee: 'EUR', sk: 'EUR', si: 'EUR'
+  };
+
+  function curInfo(code) {
+    return CUR_INFO[code] ? { flag: CUR_INFO[code].flag, countries: CUR_INFO[code].countries } : null;
+  }
+
+  function regionCurrency(region) {
+    if (!region) return null;
+    var c = REGION_CURRENCY[String(region).toLowerCase()];
+    return c || null;
+  }
+
+  function isCrypto(code) {
+    return CRYPTO.some(function (c) { return c.code === code; });
+  }
+
   var FALLBACK_RATES = {
     date: null,
     offline: true,
@@ -94,18 +174,23 @@
     else if (abs >= 1000) r = +n.toFixed(2);
     else if (abs >= 1) r = +n.toFixed(4);
     else if (abs === 0) r = 0;
+    else if (abs >= 0.0001) r = +n.toFixed(8);
     else r = +n.toPrecision(4);
-    var s = r.toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+    var s = r.toLocaleString('ru-RU', { maximumFractionDigits: 10 });
     return s;
   }
 
   var KonvCore = {
     MEASURES: MEASURES,
     POPULAR: POPULAR,
+    CRYPTO: CRYPTO,
     FALLBACK_RATES: FALLBACK_RATES,
     convertMeasure: convertMeasure,
     convertCurrency: convertCurrency,
     unitRate: unitRate,
+    curInfo: curInfo,
+    regionCurrency: regionCurrency,
+    isCrypto: isCrypto,
     fmt: fmt
   };
 
