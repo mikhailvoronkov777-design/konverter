@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0A14">
+<title>Конвертеры — ЦЕЛЬ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { min-height:100%; }
+  body { font-family:'Segoe UI', Arial, sans-serif; color:#EDE9F7;
+    background: radial-gradient(720px 540px at 50% -8%, rgba(162,77,255,.22), transparent 70%),
+                radial-gradient(560px 420px at 50% 112%, rgba(255,45,120,.24), transparent 72%),
+                linear-gradient(180deg,#0B0A14,#150F24);
+    background-attachment:fixed; }
+  .wrap { max-width:540px; margin:0 auto; padding:26px 18px 40px; display:flex; flex-direction:column; gap:16px; min-height:100vh; }
+  .kick { font-size:11px; letter-spacing:4px; text-transform:uppercase; color:#B9A6E8; opacity:.8; text-align:center; }
+  h1 { font-size:34px; font-weight:800; letter-spacing:1px; text-align:center;
+    background:linear-gradient(90deg,#C77DFF,#FF5CC4,#FF2D78);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { font-size:13px; color:#D8CFF2; opacity:.75; text-align:center; line-height:1.5; margin-top:-6px; }
+  .tabs { display:flex; gap:6px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.09);
+    border-radius:999px; padding:5px; }
+  .tab { flex:1; padding:10px 0; border:0; border-radius:999px; background:transparent; color:#B9A6E8;
+    font:600 14px 'Segoe UI', Arial, sans-serif; letter-spacing:.5px; cursor:pointer; transition:.2s; }
+  .tab.on { background:linear-gradient(90deg,#FF2D78,#A24DFF); color:#fff;
+    box-shadow:0 0 22px rgba(255,45,120,.45); }
+  .card { background:rgba(18,14,30,.75); border:1px solid rgba(255,255,255,.09); border-radius:22px;
+    padding:22px 20px 24px; display:flex; flex-direction:column; gap:14px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45); }
+  .fld label { display:block; font-size:11px; letter-spacing:3px; text-transform:uppercase; color:#B9A6E8; opacity:.75; margin-bottom:7px; }
+  .amt { width:100%; padding:13px 16px; font:700 32px 'Segoe UI', Arial, sans-serif; color:#fff;
+    background:rgba(11,10,20,.7); border:1.5px solid rgba(255,92,196,.35); border-radius:16px; outline:none; transition:.2s; }
+  .amt:focus { border-color:rgba(255,45,120,.75); box-shadow:0 0 20px rgba(255,45,120,.3); }
+  .pair { display:flex; gap:10px; align-items:flex-end; }
+  .pair .fld { flex:1; min-width:0; }
+  select { width:100%; padding:11px 12px; font:600 15px 'Segoe UI', Arial, sans-serif; color:#EDE9F7;
+    background:#191330; border:1.5px solid rgba(162,77,255,.4); border-radius:14px; outline:none; }
+  select:focus { border-color:rgba(255,92,196,.7); box-shadow:0 0 16px rgba(162,77,255,.3); }
+  .swap { flex:0 0 46px; height:46px; border:0; border-radius:50%; cursor:pointer; font-size:19px; color:#fff;
+    background:linear-gradient(135deg,#FF2D78,#A24DFF); box-shadow:0 0 20px rgba(255,45,120,.45); transition:.15s; }
+  .swap:active { transform:rotate(180deg) scale(.95); }
+  .out { text-align:center; padding:16px 10px 12px; border-top:1px solid rgba(255,255,255,.08); }
+  .out .big { font-size:34px; font-weight:800; letter-spacing:.5px; word-break:break-word;
+    background:linear-gradient(90deg,#5EEAD4,#C77DFF,#FF5CC4);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .out .rate { margin-top:7px; font-size:13px; color:#B9A6E8; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .chip { padding:7px 14px; border-radius:999px; font:600 13px 'Segoe UI', Arial, sans-serif; cursor:pointer;
+    color:#C77DFF; border:1px solid rgba(199,125,255,.45); background:rgba(199,125,255,.07); transition:.15s; }
+  .chip.on { color:#fff; background:linear-gradient(90deg,#FF2D78,#A24DFF); border-color:transparent;
+    box-shadow:0 0 14px rgba(255,45,120,.4); }
+  .meta { display:flex; align-items:center; justify-content:space-between; gap:10px;
+    font-size:12px; color:#B9A6E8; opacity:.85; }
+  .meta .warn { color:#FCD34D; }
+  .rf { border:1px solid rgba(94,234,212,.5); color:#5EEAD4; background:rgba(94,234,212,.08);
+    padding:6px 14px; border-radius:999px; font:700 12px 'Segoe UI', Arial, sans-serif; cursor:pointer; }
+  .rf.busy { opacity:.5; pointer-events:none; }
+  .hidden { display:none !important; }
+  footer { margin-top:auto; padding-top:14px; text-align:center; font-size:11.5px; color:#B9A6E8; opacity:.55; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kick">ЦЕЛЬ · Экосистема</div>
+  <h1>Конвертеры</h1>
+  <p class="sub">Валюты и меры в одном окне. Без регистрации: данные остаются только у тебя</p>
+
+  <div class="tabs">
+    <button class="tab on" id="tCur">Валюты</button>
+    <button class="tab" id="tMeas">Меры</button>
+  </div>
+
+  <section class="card" id="pCur">
+    <div class="fld">
+      <label>Сумма</label>
+      <input class="amt" id="cAmt" type="text" inputmode="decimal" value="100" autocomplete="off">
+    </div>
+    <div class="pair">
+      <div class="fld"><label>Из</label><select id="cFrom"></select></div>
+      <button class="swap" id="cSwap" title="Поменять">⇄</button>
+      <div class="fld"><label>В</label><select id="cTo"></select></div>
+    </div>
+    <div class="out">
+      <div class="big" id="cOut">—</div>
+      <div class="rate" id="cRate"></div>
+    </div>
+    <div class="chips" id="cChips"></div>
+    <div class="meta"><span id="cSrc">…</span><button class="rf" id="cRef">Обновить</button></div>
+  </section>
+
+  <section class="card hidden" id="pMeas">
+    <div class="chips" id="mCats"></div>
+    <div class="fld">
+      <label>Значение</label>
+      <input class="amt" id="mAmt" type="text" inputmode="decimal" value="1" autocomplete="off">
+    </div>
+    <div class="pair">
+      <div class="fld"><label>Из</label><select id="mFrom"></select></div>
+      <button class="swap" id="mSwap" title="Поменять">⇄</button>
+      <div class="fld"><label>В</label><select id="mTo"></select></div>
+    </div>
+    <div class="out">
+      <div class="big" id="mOut">—</div>
+      <div class="rate" id="mRate"></div>
+    </div>
+  </section>
+
+  <footer>ЦЕЛЬ © 2026 · конвертер работает офлайн</footer>
+</div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
