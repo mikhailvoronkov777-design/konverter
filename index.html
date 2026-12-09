@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0B0A14">
 <title>Конвертеры — ЦЕЛЬ</title>
 <link rel="manifest" href="manifest.json">
@@ -16,6 +16,7 @@
                 linear-gradient(180deg,#0B0A14,#150F24);
     background-attachment:fixed; }
   .wrap { max-width:540px; margin:0 auto; padding:26px 18px 40px; display:flex; flex-direction:column; gap:16px; min-height:100vh; position:relative; }
+  html { touch-action:manipulation; }
   .brand { position:absolute; top:18px; left:14px; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; transition:transform .15s ease; }
   .brand:hover { transform:scale(1.08); }
   .brand:active { transform:scale(.94); }
